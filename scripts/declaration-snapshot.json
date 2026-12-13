@@ -35,11 +35,10 @@
     "xuan-project"
   ],
   "submodule_status": {
-    "libs/mystx": "ffc39026184eff3b6ee6202e71594ec6008e6e77",
-    "libs/tao": "8c5a0bafbb821b3d51957c2b3472abc5faa13902",
+    "libs/mystx": "3ce46280a80f8680d98db9e1e9baf2a5beae3469",
     "libs/tvm-book": "103bea7e5e600099187959e3b066bb07260d9cea",
     "vendor/caffe": "f938d88b2f76613c5aa23f8f9146bc338b9215f4",
-    "vendor/tvm-ffi": "e9fdc58fa4bf2e60ed701dacac48a01e41a3dc1f"
+    "vendor/tvm-ffi": "05e3a7c5568b5e21c92f50aa7b916fe25e674b61"
   },
   "submodules": [
     "libs/mystx",
