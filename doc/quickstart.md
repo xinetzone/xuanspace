@@ -25,7 +25,28 @@ cd xuanspace
 
 ### 2. 安装依赖
 
-选择一种包管理器安装：
+**mise（推荐）** — 工具版本与任务入口统一声明在根目录 `mise.toml`，一条链路完成工具安装、虚拟环境与依赖准备：
+
+```bash
+mise trust
+mise install        # 安装 Python 3.14.6 与 uv（版本见 mise.toml）
+mise run install    # 创建 .venv 并安装根包、本地子项目与 xs CLI
+```
+
+常用任务（`mise tasks` 可列出全部）：
+
+| 任务 | 作用 |
+|---|---|
+| `mise run install` | 可编辑安装根包、本地依赖包与 xs CLI |
+| `mise run fmt` / `mise run lint` | ruff 格式化 / `ruff check` + 格式检查 |
+| `mise run typecheck` | mypy 类型检查（范围对齐 CI） |
+| `mise run test` / `mise run test:all` | 根测试 / 根测试 + 全部子项目测试 |
+| `mise run gate` | 5 个质量门禁脚本（对齐 CI quality job） |
+| `mise run doctor` | `xs doctor` 环境诊断 |
+| `mise run doc` | `xs doc build` 构建文档 |
+| `mise run ci` | 本地复现 CI 主链路 |
+
+不使用 mise 时仍可按原方式安装，以下三种包管理器等价可选：
 
 **PDM（推荐）** — 自动 workspace 链接：
 

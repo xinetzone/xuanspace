@@ -61,6 +61,7 @@ python --version  # 应显示 Python 3.14.x
 
 ### 2.2 可选工具
 
+- **mise（推荐）**：按根目录 `mise.toml` 安装固定版本的 Python 3.14.6 与 uv，并提供 `mise run install/lint/typecheck/test:all/gate/doc/ci` 统一任务入口（详见 [快速开始](doc/quickstart.md)）
 - **PDM（推荐）**：最佳 workspace 支持，自动链接所有子项目
 - **uv**：极速包管理器，作为 PDM 的快速替代
 - **CMake ≥ 3.26 + Ninja**：仅在开发 C++ 原生扩展时需要

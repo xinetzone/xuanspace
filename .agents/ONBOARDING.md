@@ -11,6 +11,17 @@
 
 ### 环境准备
 
+推荐先用 mise 一次准备工具版本与虚拟环境（配置见根目录 `mise.toml`）：
+
+```bash
+mise trust
+mise install        # 安装 Python 3.14.6 与 uv
+mise run install    # 在 .venv 中可编辑安装根包、本地子项目与 xs CLI
+mise run doctor     # 环境诊断
+```
+
+常用任务：`mise run lint` / `typecheck` / `test:all` / `gate` / `doc` / `ci`（`mise tasks` 可列出全部）。
+
 1. 检查 Python 版本：
    ```bash
    python --version  # 必须 >= 3.14.6

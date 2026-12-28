@@ -61,7 +61,16 @@ x-toml-ref: ".meta/toml/README.toml"
    cd xuanspace
    ```
 
-3. 选择一种方式安装依赖：
+3. 选择一种方式准备环境并安装依赖：
+
+   **使用 mise（推荐，工具版本与任务入口统一来自根目录 `mise.toml`）：**
+   ```bash
+   mise trust
+   mise install        # 安装 mise.toml 声明的 Python 3.14.6 与 uv
+   mise run install    # 在 .venv 中可编辑安装根包、本地子项目与 xs CLI
+   ```
+
+   后续可用 `mise run lint`、`mise run typecheck`、`mise run test:all`、`mise run gate`、`mise run doctor`、`mise run ci`，任务清单见 [快速开始](doc/quickstart.md)。
 
    **使用 PDM（推荐）：**
    ```bash
