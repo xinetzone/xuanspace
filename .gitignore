@@ -68,3 +68,6 @@ htmlcov/
 
 # temp
 .temp/
+
+# mise 本地覆盖配置（个人覆盖不进版本控制）
+mise.local.toml

@@ -1,0 +1,126 @@
+# Xuanspace 工具链与开发任务单源配置（mise）
+#
+# 首次使用：
+#   mise trust && mise install && mise run install
+#
+# 说明：mise 只负责「固定工具版本 + 提供任务入口」，不取代包管理器；
+# PDM / uv / pip 仍按原有方式可用（见 CONTRIBUTING.md §2.3）。
+
+[tools]
+# 与根 pyproject.toml 的 requires-python = ">=3.14.6" 对齐（由 xs doctor 机检）
+python = "3.14.6"
+uv = "0.14.0"
+# CMake / Ninja 不在此声明：根 pyproject 的 build/dev extras 已以 wheel 形式
+# 提供（cmake>=3.26、ninja），.venv/Scripts 优先级高于 mise 工具路径；两处同时
+# 声明会导致 mise pin 的版本被 wheel 遮蔽，实际生效版本与声明不一致。
+
+[settings]
+# 用标准库 venv（自带 pip）建 .venv：uv 建的 venv 不带 pip，xs doctor 会把
+# 缺失的 pip 判为必需项失败；包安装仍由 uv pip install 完成
+python.venv_stdlib = true
+
+[env]
+# 与 CI 一致：Windows 默认编码非 UTF-8，避免 Python 输出中文时抛 UnicodeEncodeError
+PYTHONUTF8 = "1"
+# 项目内虚拟环境（.venv 已在 .gitignore 中），进入目录时自动激活/创建
+_.python.venv = { path = ".venv", create = true }
+
+[tasks.install]
+description = "以可编辑方式安装根包、本地依赖包与 xs CLI 到 .venv"
+run = [
+  'uv pip install -e ".[dev]"',
+  'uv pip install -e "libs/xuan-plugin[test]"',
+  'uv pip install -e "libs/xuan-build[test]"',
+  'uv pip install -e "libs/xuan-ffi[test]"',
+  'uv pip install -e "libs/xuan-project[test]"',
+  'uv pip install -e "libs/xuan-cmd[test]"',
+  'uv pip install -e "libs/xuan-compose[test]"',
+  'uv pip install -e "tools/okf[dev]"',
+  'uv pip install -e "tools/xs"',
+]
+
+[tasks.fmt]
+description = "ruff 自动格式化"
+run = "ruff format ."
+
+[tasks.lint]
+description = "ruff 静态检查 + 格式检查（对齐 CI test job）"
+run = [
+  "ruff check .",
+  "ruff format --check .",
+]
+
+[tasks.typecheck]
+description = "mypy 类型检查（范围对齐 CI test job）"
+run = "mypy tools/xs libs/xuan-core libs/xuan-ext-demo libs/xuan-cmd libs/xuan-build libs/xuan-ffi libs/xuan-plugin libs/xuan-project"
+
+[tasks.test]
+description = "运行根级契约测试（tests/）"
+run = "pytest"
+
+[tasks."test:xuan-build"]
+run = "pytest libs/xuan-build/tests"
+
+[tasks."test:xuan-ffi"]
+run = "pytest libs/xuan-ffi/tests"
+
+[tasks."test:xuan-project"]
+run = "pytest libs/xuan-project/tests"
+
+[tasks."test:xuan-cmd"]
+dir = "libs/xuan-cmd"
+run = "pytest"
+
+[tasks."test:xuan-compose"]
+dir = "libs/xuan-compose"
+run = "pytest"
+
+[tasks."test:xuan-plugin"]
+dir = "libs/xuan-plugin"
+run = "pytest"
+
+[tasks."test:okf"]
+dir = "tools/okf"
+run = "pytest"
+
+[tasks."test:all"]
+description = "运行根级测试与全部子项目测试（对齐 CI quality job）"
+depends = [
+  "test",
+  "test:xuan-build",
+  "test:xuan-ffi",
+  "test:xuan-project",
+  "test:xuan-cmd",
+  "test:xuan-compose",
+  "test:xuan-plugin",
+  "test:okf",
+]
+
+[tasks.gate]
+description = "运行质量门禁脚本（对齐 CI quality job）"
+run = [
+  "python scripts/check_pyproject_style.py",
+  "python scripts/check_declaration_consistency.py",
+  "python scripts/check_dependency_direction.py",
+  "python scripts/check_spec_integrity.py",
+  "python scripts/check_plugin_contract.py",
+]
+
+[tasks.doctor]
+description = "运行 xs doctor 环境诊断"
+run = "xs doctor"
+
+[tasks.doc]
+description = "构建 Sphinx 文档"
+run = "xs doc build"
+
+[tasks.ci]
+description = "本地复现 CI 主链路（lint → typecheck → test:all → gate → doctor → doc）"
+run = [
+  "mise run lint",
+  "mise run typecheck",
+  "mise run test:all",
+  "mise run gate",
+  "mise run doctor",
+  "mise run doc",
+]
