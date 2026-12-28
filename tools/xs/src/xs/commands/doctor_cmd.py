@@ -6,6 +6,7 @@ xs doctor 命令模块
 import re
 import subprocess
 import sys
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -358,10 +359,38 @@ def check_submodules(workspace_root: Path) -> list[CheckResult]:
 
 
 _PY_MINOR_REF = re.compile(r"\b3\.(\d+)(?:\.\d+)?\+")
+_PY_VERSION_REF = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")
+
+
+def _parse_version_spec(text: str) -> tuple[int, ...] | None:
+    """解析版本声明中显式写出的版本分量（如 ``"3.14"`` → ``(3, 14)``）；无法解析返回 None。"""
+    match = _PY_VERSION_REF.search(text)
+    if match is None:
+        return None
+    return tuple(int(part) for part in match.groups() if part is not None)
+
+
+def _mise_python_declaration(workspace_root: Path) -> tuple[str | None, str | None]:
+    """读取 mise.toml 的 ``[tools].python`` 声明。
+
+    Returns:
+        (版本声明, 解析错误) 二元组；mise.toml 不存在或未声明 python 时返回 (None, None)。
+    """
+    path = workspace_root / "mise.toml"
+    if not path.exists():
+        return None, None
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        return None, f"mise.toml 解析失败，跳过 mise 版本一致性检查：{e}"
+    spec = (data.get("tools") or {}).get("python")
+    if isinstance(spec, dict):  # mise 也允许表形式，如 { version = "3.14.6" }
+        spec = spec.get("version")
+    return (None if spec is None else str(spec)), None
 
 
 def check_version_consistency(workspace_root: Path) -> CheckResult:
-    """检查根文档中的 Python 版本声明是否与 pyproject.toml 的 requires-python 一致"""
+    """检查根文档与 mise.toml 中的 Python 版本声明是否与 pyproject.toml 的 requires-python 一致"""
     pyproject_path = workspace_root / "pyproject.toml"
     if not pyproject_path.exists():
         return CheckResult(
@@ -392,8 +421,19 @@ def check_version_consistency(workspace_root: Path) -> CheckResult:
             required=False,
         )
 
-    doc_files = ("CHANGELOG.md", "README.md", "AGENTS.md")
+    mise_python, mise_error = _mise_python_declaration(workspace_root)
+    if mise_error:
+        return CheckResult(
+            name="版本一致性",
+            status="warning",
+            version=requires_python,
+            message=mise_error,
+            required=False,
+        )
+
+    required_tuple = _parse_version_spec(requires_python)
     mismatches: list[str] = []
+    doc_files = ("CHANGELOG.md", "README.md", "AGENTS.md")
     for fname in doc_files:
         path = workspace_root / fname
         if not path.exists():
@@ -402,6 +442,12 @@ def check_version_consistency(workspace_root: Path) -> CheckResult:
         for m in _PY_MINOR_REF.finditer(text):
             if int(m.group(1)) < required_minor:
                 mismatches.append(f"{fname}:{m.group(0)}")
+    if mise_python is not None and required_tuple is not None:
+        # mise 将不完整版本（如 "3.14"）解析为该系列的最新补丁版，
+        # 故只比较声明中显式写出的分量：已写分量不得低于最低要求
+        declared = _parse_version_spec(mise_python)
+        if declared is not None and declared < required_tuple[: len(declared)]:
+            mismatches.append(f"mise.toml:{mise_python}")
 
     if mismatches:
         return CheckResult(
@@ -412,11 +458,14 @@ def check_version_consistency(workspace_root: Path) -> CheckResult:
             install_hint="需同步: " + "; ".join(mismatches),
         )
 
+    checked = "CHANGELOG/README/AGENTS.md"
+    if mise_python is not None:
+        checked += "/mise.toml"
     return CheckResult(
         name="版本一致性",
         status="ok",
         version=requires_python,
-        message="CHANGELOG/README/AGENTS.md 版本声明与 pyproject.toml 一致",
+        message=f"{checked} 版本声明与 pyproject.toml 一致",
     )
 
 
