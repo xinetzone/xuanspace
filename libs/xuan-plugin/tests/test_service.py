@@ -8,11 +8,23 @@
 ``ServiceRegistry`` 当前无生产消费者，故此处以直接调用 ``lookup`` 验证语义。
 """
 
+from typing import Any
+
 import pytest
 from xuan_plugin.context import Context
 from xuan_plugin.service import AmbiguousProviderError, ServiceDefinition, ServiceProvider, ServiceRegistry
 
 _DEF = ServiceDefinition(name="xuan:demo/render#html", interface=object)
+
+
+def _lookup(
+    registry: ServiceRegistry,
+    *,
+    config: dict | None = None,
+    provider: str | None = None,
+) -> Any:
+    """按默认服务名查询；返回工厂产物，测试中按实际形状索引（库侧返回注解为 object）。"""
+    return registry.lookup(_DEF.name, Context(), config, provider=provider)
 
 
 def _provider(pid: str = "", *, priority: int = 0, config: dict | None = None, result: str | None = None):
@@ -55,7 +67,7 @@ def test_highest_priority_wins_regardless_of_registration_order(reverse: bool) -
     low = _provider("low", priority=10)
     high = _provider("high", priority=200)
     providers = (high, low) if reverse else (low, high)
-    assert _registry(*providers).lookup(_DEF.name, Context())[0] == "high"
+    assert _lookup(_registry(*providers))[0] == "high"
 
 
 def test_tied_priority_raises_instead_of_taking_first() -> None:
@@ -92,13 +104,13 @@ def test_blank_id_falls_back_to_priority_label_in_error() -> None:
 def test_explicit_provider_overrides_lower_priority() -> None:
     """规则 2：显式指定可覆盖 priority 裁决。"""
     registry = _registry(_provider("want", priority=1), _provider("default", priority=99))
-    assert registry.lookup(_DEF.name, Context(), provider="want")[0] == "want"
+    assert _lookup(registry, provider="want")[0] == "want"
 
 
 def test_explicit_provider_resolves_tie() -> None:
     """规则 3 的出口：并列时由消费者显式指定即可继续。"""
     registry = _registry(_provider("a", priority=5), _provider("b", priority=5))
-    assert registry.lookup(_DEF.name, Context(), provider="b")[0] == "b"
+    assert _lookup(registry, provider="b")[0] == "b"
 
 
 def test_explicit_provider_unknown_raises_lookup_error() -> None:
@@ -120,7 +132,7 @@ def test_explicit_provider_duplicate_id_raises_ambiguous() -> None:
 
 def test_explicit_config_overrides_provider_config() -> None:
     registry = _registry(_provider("only", config={"source": "provider"}))
-    assert registry.lookup(_DEF.name, Context(), {"source": "caller"})[1] == {"source": "caller"}
+    assert _lookup(registry, config={"source": "caller"})[1] == {"source": "caller"}
 
 
 def test_get_definition_and_providers_accessors() -> None:

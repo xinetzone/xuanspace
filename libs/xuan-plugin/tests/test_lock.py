@@ -8,6 +8,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import cast
 
 from xuan_plugin.lock import build_lock, lock_diff, plugin_digest, render_lock
 from xuan_plugin.manifest import parse_manifest
@@ -47,7 +48,8 @@ def test_build_lock_sorted_by_id() -> None:
     lock = build_lock([_manifest("b.two"), _manifest("a.one")])
 
     assert lock["schema"] == 1
-    assert [item["id"] for item in lock["plugins"]] == ["a.one", "b.two"]
+    plugins = cast("list[dict[str, object]]", lock["plugins"])
+    assert [item["id"] for item in plugins] == ["a.one", "b.two"]
 
 
 def test_render_lock_round_trips_and_ends_with_newline() -> None:

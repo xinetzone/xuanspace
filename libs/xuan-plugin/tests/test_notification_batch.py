@@ -287,10 +287,19 @@ def test_dispose_after_flush_overflow_is_safe() -> None:
     assert ctx._batch_depth == 0
 
 
+def _seed_plugin(value: object) -> Plugin:
+    """装配期提供键 ``y`` 的插件（``ctx.provide`` 的返回值显式丢弃，满足 apply → None）。"""
+
+    def apply(ctx, config) -> None:
+        ctx.provide("y", value)
+
+    return Plugin("C", apply, provide=["y"])
+
+
 def test_plugin_raises_without_leaving_half_registered_fiber() -> None:
     """装配在排空阶段失败时不得留下半注册 Fiber。"""
     ctx, _clock = _oscillating_context()
-    seed = Plugin("C", lambda ctx, config: ctx.provide("y", 0), provide=["y"])
+    seed = _seed_plugin(0)
 
     with pytest.raises(RuntimeError, match="未收敛"):
         ctx.plugin(seed)
@@ -301,12 +310,12 @@ def test_plugin_raises_without_leaving_half_registered_fiber() -> None:
 def test_failed_plugin_does_not_block_same_name_registration() -> None:
     """装配失败后同名插件仍可重新装配，不被半注册占位拒绝。"""
     ctx, clock = _oscillating_context()
-    seed = Plugin("C", lambda ctx, config: ctx.provide("y", 0), provide=["y"])
+    seed = _seed_plugin(0)
     with pytest.raises(RuntimeError, match="未收敛"):
         ctx.plugin(seed)
 
     clock["oscillate"] = False  # 停止振荡，恢复可收敛
-    again = Plugin("C", lambda ctx, config: ctx.provide("y", "stable"), provide=["y"])
+    again = _seed_plugin("stable")
     fiber = ctx.plugin(again)
 
     assert fiber.state is FiberState.ACTIVE
