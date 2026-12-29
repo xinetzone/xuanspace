@@ -61,7 +61,9 @@ def test_help_output_matches_snapshot() -> None:
 
     Rich 会按终端能力选择圆角/直角边框与可用宽度（79/80 列），这两处差异
     不属于帮助内容，故比较前统一归一到 ``+``/``-``/``|`` 并去掉行尾填充；
-    命令名、顺序、说明与用法文本仍须逐字一致。
+    Typer 在 GITHUB_ACTIONS 等 CI 环境下会强制终端着色、给文本套上 ANSI 转义
+    序列（非帮助内容），比较前一并剥离；命令名、顺序、说明与用法文本仍须
+    逐字一致。
     """
     result = runner.invoke(cli_app, ["--help"])
     assert result.exit_code == 0, result.output
@@ -69,12 +71,13 @@ def test_help_output_matches_snapshot() -> None:
 
 
 _BOX_TRANSLATION = str.maketrans({"╭": "┌", "╮": "┐", "╰": "└", "╯": "┘", "│": "|", "─": "-"})
+_ANSI_SGR = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def _normalize_help(text: str) -> str:
-    """归一化终端渲染差异：边框字形、行尾填充与边框长度。"""
+    """归一化终端渲染差异：ANSI 样式转义、边框字形、行尾填充与边框长度。"""
     lines: list[str] = []
-    for line in text.splitlines():
+    for line in _ANSI_SGR.sub("", text).splitlines():
         line = line.rstrip().translate(_BOX_TRANSLATION)
         line = re.sub(r"\s+\|$", "|", line)
         line = re.sub(r"-{2,}", "--", line)
